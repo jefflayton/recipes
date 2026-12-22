@@ -3,6 +3,12 @@
 Servings: 1 loaf (8 slices)
 Prep: 15 minutes
 Cook: 1 hour
+Image: images/banana-bread.jpg
+Author: Jeff Layton
+Published: 2026-12-21
+Category: Bread
+Cuisine: American
+Keywords: banana bread, quick bread, easy, breakfast
 
 A placeholder recipe to test the site. Swap in one of Mom's.
 

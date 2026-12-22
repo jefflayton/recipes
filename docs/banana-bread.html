@@ -10,12 +10,20 @@ h1 { line-height: 1.2; }
 li { margin-bottom: 0.5rem; }
 .meta { color: #555; }
 a { color: #a0461e; }
+img { width: 100%; height: auto; border-radius: 0.5rem; }
 </style>
 <script type="application/ld+json">
-%!(MISSING CLOSE BRACE)  "@context": "https://schema.org",
+{
+  "@context": "https://schema.org",
   "@type": "Recipe",
   "name": "Banana Bread",
+  "image": ["https://jefflayton.github.io/recipies/images/banana-bread.jpg"],
+  "author": { "@type": "Person", "name": "Jeff Layton" },
+  "datePublished": "2026-12-21",
   "description": "A placeholder recipe to test the site. Swap in one of Mom's.",
+  "recipeCategory": "Bread",
+  "recipeCuisine": "American",
+  "keywords": "banana bread, quick bread, easy, breakfast",
   "recipeYield": "1 loaf (8 slices)",
   "prepTime": "PT15M",
   "cookTime": "PT1H",
@@ -31,13 +39,13 @@ a { color: #a0461e; }
     "1 1/2 cups all-purpose flour"
   ],
   "recipeInstructions": [
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Heat the oven to 350°F and butter a 9x5 inch loaf pan." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "In a large bowl, stir the melted butter into the mashed bananas." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Mix in the sugar, egg and vanilla." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Sprinkle the baking soda and salt over the mixture and stir in." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Add the flour and stir until just combined." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Pour the batter into the pan and bake 60 minutes, until a toothpick comes out clean." },
-    %!(MISSING CLOSE BRACE)"@type": "HowToStep", "text": "Let it cool in the pan 10 minutes, then turn it out onto a rack." }
+    { "@type": "HowToStep", "text": "Heat the oven to 350°F and butter a 9x5 inch loaf pan." },
+    { "@type": "HowToStep", "text": "In a large bowl, stir the melted butter into the mashed bananas." },
+    { "@type": "HowToStep", "text": "Mix in the sugar, egg and vanilla." },
+    { "@type": "HowToStep", "text": "Sprinkle the baking soda and salt over the mixture and stir in." },
+    { "@type": "HowToStep", "text": "Add the flour and stir until just combined." },
+    { "@type": "HowToStep", "text": "Pour the batter into the pan and bake 60 minutes, until a toothpick comes out clean." },
+    { "@type": "HowToStep", "text": "Let it cool in the pan 10 minutes, then turn it out onto a rack." }
   ]
 }
 </script>
@@ -45,6 +53,8 @@ a { color: #a0461e; }
 <body>
 <p><a href="index.html">All recipes</a></p>
 <h1>Banana Bread</h1>
+<img src="images/banana-bread.jpg" alt="Banana Bread">
+<p class="meta">By Jeff Layton</p>
 <p>A placeholder recipe to test the site. Swap in one of Mom's.</p>
 <p class="meta">Serves 1 loaf (8 slices) · Prep 15 min · Cook 1 hr · Total 1 hr 15 min</p>
 <h2>Ingredients</h2>

@@ -9,6 +9,8 @@
 //     first argument   the folder to write the site into
 //     the rest         recipe Markdown files (see recipes/banana-bread.md)
 //
+// The site is served from SITE_URL; schema.org image URLs must be absolute.
+//
 // Memory: this is a short-lived program, so everything is allocated with
 // context.allocator and never freed. The OS takes it back on exit.
 package main
@@ -18,6 +20,8 @@ import "core:os"
 import "core:strconv"
 import "core:strings"
 
+SITE_URL :: "https://jefflayton.github.io/recipies/"
+
 Recipe :: struct {
 	slug:        string, // file name without ".md"; the page is <slug>.html
 	name:        string,
@@ -25,6 +29,12 @@ Recipe :: struct {
 	servings:    string,
 	prep_min:    int,
 	cook_min:    int,
+	image:       string, // path relative to the .md file, copied into the site at the same path
+	author:      string,
+	published:   string, // ISO date, e.g. 2026-12-21
+	category:    string,
+	cuisine:     string,
+	keywords:    string, // comma separated
 	ingredients: [dynamic]string,
 	steps:       [dynamic]string,
 }
@@ -52,6 +62,9 @@ main :: proc() {
 		}
 		r := parse_recipe(string(data))
 		r.slug = file_stem(path)
+		if r.image != "" {
+			copy_image(path, out_dir, r.image)
+		}
 		write_file(out_dir, fmt.aprintf("%s.html", r.slug), render_recipe(r))
 		append(&recipes, r)
 	}
@@ -65,6 +78,27 @@ write_file :: proc(dir, name, text: string) {
 		os.exit(1)
 	}
 	fmt.println("wrote", path)
+}
+
+// Copies the image named in recipe_path's header into out_dir at the same relative path.
+copy_image :: proc(recipe_path, out_dir, image: string) {
+	src_dir := "."
+	if slash := strings.last_index_byte(recipe_path, '/'); slash >= 0 {
+		src_dir = recipe_path[:slash]
+	}
+	src := fmt.aprintf("%s/%s", src_dir, image)
+	dst := fmt.aprintf("%s/%s", out_dir, image)
+	if slash := strings.last_index_byte(dst, '/'); slash >= 0 {
+		if err := os.make_directory_all(dst[:slash]); err != nil && !os.exists(dst[:slash]) {
+			fmt.eprintln("could not create", dst[:slash], "-", os.error_string(err))
+			os.exit(1)
+		}
+	}
+	if err := os.copy_file(dst, src); err != nil {
+		fmt.eprintln("could not copy", src, "to", dst, "-", os.error_string(err))
+		os.exit(1)
+	}
+	fmt.println("wrote", dst)
 }
 
 // "recipes/banana-bread.md" -> "banana-bread"
@@ -89,6 +123,12 @@ file_stem :: proc(path: string) -> string {
 //     Servings: 1 loaf
 //     Prep: 15 minutes
 //     Cook: 1 hour
+//     Image: images/banana-bread.jpg
+//     Author: Jane Doe
+//     Published: 2026-12-21
+//     Category: Bread
+//     Cuisine: American
+//     Keywords: banana bread, quick bread
 //     Any other line up here becomes the description.
 //
 //     ## Ingredients
@@ -141,29 +181,25 @@ parse_recipe :: proc(text: string) -> (r: Recipe) {
 	return
 }
 
-// "Servings: 1 loaf", "Prep: 15 minutes", "Cook: 1 hour".
-// Anything else under the title is added to the description.
+// "Servings: 1 loaf", "Prep: 15 minutes", "Image: images/x.jpg" and the
+// other keys listed above. Anything else under the title is added to the
+// description.
 parse_header_line :: proc(r: ^Recipe, line: string) {
-	if colon := strings.index_byte(line, ':'); colon > 0 {
-		key := strings.trim_space(line[:colon])
-		value := strings.trim_space(line[colon + 1:])
-		if strings.equal_fold(key, "servings") {
-			r.servings = value
-			return
-		}
-		if strings.equal_fold(key, "prep") {
-			r.prep_min = parse_minutes(value)
-			return
-		}
-		if strings.equal_fold(key, "cook") {
-			r.cook_min = parse_minutes(value)
-			return
-		}
-	}
-	if r.description == "" {
-		r.description = line
-	} else {
-		r.description = fmt.aprintf("%s %s", r.description, line)
+	colon := strings.index_byte(line, ':')
+	key := colon > 0 ? strings.to_lower(strings.trim_space(line[:colon])) : ""
+	value := strings.trim_space(line[colon + 1:])
+	switch key {
+	case "servings":  r.servings = value
+	case "prep":      r.prep_min = parse_minutes(value)
+	case "cook":      r.cook_min = parse_minutes(value)
+	case "image":     r.image = value
+	case "author":    r.author = value
+	case "published": r.published = value
+	case "category":  r.category = value
+	case "cuisine":   r.cuisine = value
+	case "keywords":  r.keywords = value
+	case:
+		r.description = r.description == "" ? line : fmt.aprintf("%s %s", r.description, line)
 	}
 }
 
@@ -210,7 +246,8 @@ STYLE :: `body { font-family: -apple-system, system-ui, sans-serif; font-size: 1
 h1 { line-height: 1.2; }
 li { margin-bottom: 0.5rem; }
 .meta { color: #555; }
-a { color: #a0461e; }`
+a { color: #a0461e; }
+img { width: 100%; height: auto; border-radius: 0.5rem; }`
 
 render_recipe :: proc(r: Recipe) -> string {
 	b := strings.builder_make()
@@ -232,6 +269,13 @@ render_recipe :: proc(r: Recipe) -> string {
 <p><a href="index.html">All recipes</a></p>
 <h1>%s</h1>
 `, html(r.name), STYLE, recipe_json_ld(r), html(r.name))
+
+	if r.image != "" {
+		fmt.sbprintf(&b, "<img src=\"%s\" alt=\"%s\">\n", html(r.image), html(r.name))
+	}
+	if r.author != "" {
+		fmt.sbprintf(&b, "<p class=\"meta\">By %s</p>\n", html(r.author))
+	}
 
 	if r.description != "" {
 		fmt.sbprintf(&b, "<p>%s</p>\n", html(r.description))
@@ -265,15 +309,30 @@ render_recipe :: proc(r: Recipe) -> string {
 
 // The schema.org/Recipe data, written straight into the page so it's
 // there without any JavaScript running.
+//
+// Literal braces are written with write_string, never in a fmt format
+// string: newer Odin reads "{...}" there as a placeholder and emits
+// "%!(MISSING CLOSE BRACE)", which breaks the JSON.
 recipe_json_ld :: proc(r: Recipe) -> string {
 	b := strings.builder_make()
 
-	fmt.sbprintf(&b, `{
+	strings.write_string(&b, `{
   "@context": "https://schema.org",
   "@type": "Recipe",
-  "name": %s`, json(r.name))
+  "name": `)
+	strings.write_string(&b, json(r.name))
 
+	if r.image != "" do fmt.sbprintf(&b, ",\n  \"image\": [%s]", json(fmt.aprintf("%s%s", SITE_URL, r.image)))
+	if r.author != "" {
+		strings.write_string(&b, ",\n  \"author\": { \"@type\": \"Person\", \"name\": ")
+		strings.write_string(&b, json(r.author))
+		strings.write_string(&b, " }")
+	}
+	if r.published != "" do fmt.sbprintf(&b, ",\n  \"datePublished\": %s", json(r.published))
 	if r.description != "" do fmt.sbprintf(&b, ",\n  \"description\": %s", json(r.description))
+	if r.category != "" do fmt.sbprintf(&b, ",\n  \"recipeCategory\": %s", json(r.category))
+	if r.cuisine != "" do fmt.sbprintf(&b, ",\n  \"recipeCuisine\": %s", json(r.cuisine))
+	if r.keywords != "" do fmt.sbprintf(&b, ",\n  \"keywords\": %s", json(r.keywords))
 	if r.servings != "" do fmt.sbprintf(&b, ",\n  \"recipeYield\": %s", json(r.servings))
 	if r.prep_min > 0 do fmt.sbprintf(&b, ",\n  \"prepTime\": %s", json(iso_duration(r.prep_min)))
 	if r.cook_min > 0 do fmt.sbprintf(&b, ",\n  \"cookTime\": %s", json(iso_duration(r.cook_min)))
@@ -283,11 +342,15 @@ recipe_json_ld :: proc(r: Recipe) -> string {
 
 	strings.write_string(&b, ",\n  \"recipeIngredient\": [")
 	for item, i in r.ingredients {
-		fmt.sbprintf(&b, "%s\n    %s", i > 0 ? "," : "", json(item))
+		strings.write_string(&b, i > 0 ? ",\n    " : "\n    ")
+		strings.write_string(&b, json(item))
 	}
 	strings.write_string(&b, "\n  ],\n  \"recipeInstructions\": [")
 	for step, i in r.steps {
-		fmt.sbprintf(&b, "%s\n    { \"@type\": \"HowToStep\", \"text\": %s }", i > 0 ? "," : "", json(step))
+		strings.write_string(&b, i > 0 ? ",\n    " : "\n    ")
+		strings.write_string(&b, `{ "@type": "HowToStep", "text": `)
+		strings.write_string(&b, json(step))
+		strings.write_string(&b, " }")
 	}
 	strings.write_string(&b, "\n  ]\n}")
 
