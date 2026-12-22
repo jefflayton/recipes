@@ -1,0 +1,6 @@
+# Odin build output (odin run src makes a binary named src)
+/src.bin
+/src
+!/src/
+*.dSYM/
+.DS_Store
